@@ -23,9 +23,11 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: Install dependencies
-        run: npm install
+        run: npm exec --yes --package=bun@1.4.5 -- bun install --frozen-lockfile
+      - name: Check TypeScript
+        run: npm run lint
       - name: Build static bundle
         run: npm run build
       - name: Upload artifact
