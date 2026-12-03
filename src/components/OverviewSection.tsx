@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, BookOpen, Calculator, LineChart } from 'lucide-react';
 import { EXAM_PAPERS, LESSON_IMAGES, LESSONS } from '../data/curriculum';
+import heroWorkbenchImg from '../assets/images/hero_maths_workbench_1796300823869.jpg';
 import type { CurriculumTopic, QualificationLevel } from '../types';
 
 interface OverviewSectionProps {
@@ -95,7 +96,7 @@ export function OverviewSection({
         <div className="lg:col-span-6 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 min-h-[300px]">
           {!heroImgError ? (
             <img
-              src="/src/assets/images/hero_maths_workbench_1796300823869.jpg"
+              src={heroWorkbenchImg}
               alt="Precision drafting tools, brass compass, and geometric ratio sketches on a study desk"
               referrerPolicy="no-referrer"
               onError={() => setHeroImgError(true)}

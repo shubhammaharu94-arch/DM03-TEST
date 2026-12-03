@@ -1,4 +1,7 @@
 import type { ExamPaperDefinition, LessonDefinition } from '../types';
+import moduleNumberImg from '../assets/images/module_number_finance_1796300823678.jpg';
+import moduleMeasuresImg from '../assets/images/module_measures_shape_1796300824667.jpg';
+import moduleDataImg from '../assets/images/module_data_handling_1796300825182.jpg';
 
 export const LESSONS: LessonDefinition[] = [
   {
@@ -726,7 +729,7 @@ export const EXAM_PAPERS: ExamPaperDefinition[] = [
 ];
 
 export const LESSON_IMAGES: Record<string, string> = {
-  Number: '/src/assets/images/module_number_finance_1796300823678.jpg',
-  'Measures & Shape': '/src/assets/images/module_measures_shape_1796300824667.jpg',
-  'Handling Data': '/src/assets/images/module_data_handling_1796300825182.jpg',
+  Number: moduleNumberImg,
+  'Measures & Shape': moduleMeasuresImg,
+  'Handling Data': moduleDataImg,
 };
