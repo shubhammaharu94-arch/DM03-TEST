@@ -1,0 +1,363 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner or educator workspace profile without sensitive PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "targetLevel": {
+          "type": "string",
+          "enum": ["Entry 3", "Level 1", "Level 2"]
+        },
+        "activeClassroomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "targetLevel", "activeClassroomId", "createdAt", "updatedAt"]
+    },
+    "Classroom": {
+      "title": "Classroom",
+      "description": "Teacher-managed Functional Skills Maths cohort.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "level": {
+          "type": "string",
+          "enum": ["Entry 3", "Level 1", "Level 2"]
+        },
+        "teacherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "level", "teacherId", "teacherName", "createdAt", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Student membership and live summary metrics inside a classroom.",
+      "type": "object",
+      "properties": {
+        "classroomId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "targetLevel": {
+          "type": "string",
+          "enum": ["Entry 3", "Level 1", "Level 2"]
+        },
+        "lessonsCompleted": {
+          "type": "number"
+        },
+        "examsCompleted": {
+          "type": "number"
+        },
+        "avgScore": {
+          "type": "number"
+        },
+        "weakestTopic": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastActiveAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "classroomId",
+        "teacherId",
+        "studentId",
+        "studentName",
+        "targetLevel",
+        "lessonsCompleted",
+        "examsCompleted",
+        "avgScore",
+        "weakestTopic",
+        "joinedAt",
+        "lastActiveAt"
+      ]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Real-time student progress and mastery on an interactive Functional Skills lesson.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "classroomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lessonId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["Number", "Measures & Shape", "Handling Data"]
+        },
+        "level": {
+          "type": "string",
+          "enum": ["Entry 3", "Level 1", "Level 2"]
+        },
+        "completedSteps": {
+          "type": "number"
+        },
+        "totalSteps": {
+          "type": "number"
+        },
+        "masteryScore": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "classroomId",
+        "teacherId",
+        "lessonId",
+        "topic",
+        "level",
+        "completedSteps",
+        "totalSteps",
+        "masteryScore",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TopicBreakdown": {
+      "title": "TopicBreakdown",
+      "description": "Percentage score breakdown across the three Functional Skills strands.",
+      "type": "object",
+      "properties": {
+        "number": { "type": "number" },
+        "measures": { "type": "number" },
+        "data": { "type": "number" }
+      },
+      "required": ["number", "measures", "data"]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "Submitted sample exam paper attempt with topic breakdown and optional teacher review.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "classroomId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "paperId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "paperTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "level": {
+          "type": "string",
+          "enum": ["Entry 3", "Level 1", "Level 2"]
+        },
+        "score": {
+          "type": "number"
+        },
+        "marksEarned": {
+          "type": "number"
+        },
+        "totalMarks": {
+          "type": "number"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "topicBreakdown": {
+          "type": "object",
+          "$ref": "#/entities/TopicBreakdown"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "reviewed"]
+        },
+        "teacherNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "classroomId",
+        "teacherId",
+        "paperId",
+        "paperTitle",
+        "level",
+        "score",
+        "marksEarned",
+        "totalMarks",
+        "durationSeconds",
+        "passed",
+        "topicBreakdown",
+        "status",
+        "teacherNote",
+        "submittedAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Learner or educator profile document."
+    },
+    "/classrooms/{classroomId}": {
+      "schema": { "$ref": "#/entities/Classroom" },
+      "description": "Teacher-created Functional Skills Maths classroom cohort keyed by join code."
+    },
+    "/classrooms/{classroomId}/enrollments/{studentId}": {
+      "schema": { "$ref": "#/entities/Enrollment" },
+      "description": "Student enrollment and live progress metrics inside a classroom."
+    },
+    "/lessonProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/LessonProgress" },
+      "description": "Per-lesson student mastery and completion progress."
+    },
+    "/examAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ExamAttempt" },
+      "description": "Submitted sample exam paper records and teacher feedback."
+    }
+  }
+}

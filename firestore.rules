@@ -1,0 +1,379 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'shubhammaharu94@gmail.com'
+      );
+    }
+
+    function isValidLevel(level) {
+      return level in ['Entry 3', 'Level 1', 'Level 2'];
+    }
+
+    function isValidTopic(topic) {
+      return topic in ['Number', 'Measures & Shape', 'Handling Data'];
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'targetLevel', 'activeClassroomId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'targetLevel', 'activeClassroomId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && isValidLevel(data.targetLevel)
+        && isValidId(data.activeClassroomId) && data.activeClassroomId.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Classroom
+    function isValidClassroom(data) {
+      return data.keys().hasAll(['id', 'title', 'level', 'teacherId', 'teacherName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'level', 'teacherId', 'teacherName', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id.size() >= 3 && data.id.size() <= 32
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+        && isValidLevel(data.level)
+        && isValidId(data.teacherId)
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Enrollment
+    function isValidEnrollment(data) {
+      return data.keys().hasAll([
+          'classroomId', 'teacherId', 'studentId', 'studentName', 'targetLevel',
+          'lessonsCompleted', 'examsCompleted', 'avgScore', 'weakestTopic', 'joinedAt', 'lastActiveAt'
+        ])
+        && data.keys().hasOnly([
+          'classroomId', 'teacherId', 'studentId', 'studentName', 'targetLevel',
+          'lessonsCompleted', 'examsCompleted', 'avgScore', 'weakestTopic', 'joinedAt', 'lastActiveAt'
+        ])
+        && isValidId(data.classroomId) && data.classroomId.size() >= 3 && data.classroomId.size() <= 32
+        && isValidId(data.teacherId)
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 60
+        && isValidLevel(data.targetLevel)
+        && data.lessonsCompleted is number && data.lessonsCompleted >= 0 && data.lessonsCompleted <= 200
+        && data.examsCompleted is number && data.examsCompleted >= 0 && data.examsCompleted <= 500
+        && data.avgScore is number && data.avgScore >= 0 && data.avgScore <= 100
+        && data.weakestTopic is string && data.weakestTopic.size() <= 60
+        && data.joinedAt is timestamp
+        && data.lastActiveAt is timestamp;
+    }
+
+    // Validation Blueprint: LessonProgress
+    function isValidLessonProgress(data) {
+      return data.keys().hasAll([
+          'studentId', 'studentName', 'classroomId', 'teacherId', 'lessonId',
+          'topic', 'level', 'completedSteps', 'totalSteps', 'masteryScore', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId', 'studentName', 'classroomId', 'teacherId', 'lessonId',
+          'topic', 'level', 'completedSteps', 'totalSteps', 'masteryScore', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 60
+        && isValidId(data.classroomId) && data.classroomId.size() <= 32
+        && isValidId(data.teacherId)
+        && isValidId(data.lessonId) && data.lessonId.size() <= 64
+        && isValidTopic(data.topic)
+        && isValidLevel(data.level)
+        && data.completedSteps is number && data.completedSteps >= 0 && data.completedSteps <= 20
+        && data.totalSteps is number && data.totalSteps >= 1 && data.totalSteps <= 20
+        && data.completedSteps <= data.totalSteps
+        && data.masteryScore is number && data.masteryScore >= 0 && data.masteryScore <= 100
+        && data.status in ['in_progress', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ExamAttempt
+    function isValidTopicBreakdown(tb) {
+      return tb is map
+        && tb.keys().hasAll(['number', 'measures', 'data'])
+        && tb.keys().hasOnly(['number', 'measures', 'data'])
+        && tb.number is number && tb.number >= 0 && tb.number <= 100
+        && tb.measures is number && tb.measures >= 0 && tb.measures <= 100
+        && tb.data is number && tb.data >= 0 && tb.data <= 100;
+    }
+
+    function isValidExamAttempt(data) {
+      return data.keys().hasAll([
+          'studentId', 'studentName', 'classroomId', 'teacherId', 'paperId', 'paperTitle',
+          'level', 'score', 'marksEarned', 'totalMarks', 'durationSeconds', 'passed',
+          'topicBreakdown', 'status', 'teacherNote', 'submittedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId', 'studentName', 'classroomId', 'teacherId', 'paperId', 'paperTitle',
+          'level', 'score', 'marksEarned', 'totalMarks', 'durationSeconds', 'passed',
+          'topicBreakdown', 'status', 'teacherNote', 'submittedAt', 'updatedAt'
+        ])
+        && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 60
+        && isValidId(data.classroomId) && data.classroomId.size() <= 32
+        && isValidId(data.teacherId)
+        && isValidId(data.paperId) && data.paperId.size() <= 64
+        && data.paperTitle is string && data.paperTitle.size() >= 2 && data.paperTitle.size() <= 100
+        && isValidLevel(data.level)
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && data.marksEarned is number && data.marksEarned >= 0 && data.marksEarned <= 100
+        && data.totalMarks is number && data.totalMarks >= 1 && data.totalMarks <= 100
+        && data.marksEarned <= data.totalMarks
+        && data.durationSeconds is number && data.durationSeconds >= 1 && data.durationSeconds <= 7200
+        && data.passed is bool
+        && isValidTopicBreakdown(data.topicBreakdown)
+        && data.status in ['submitted', 'reviewed']
+        && data.teacherNote is string && data.teacherNote.size() <= 500
+        && data.submittedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Admins Registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'targetLevel', 'activeClassroomId', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Classrooms Collection
+    match /classrooms/{classroomId} {
+      allow get: if isValidId(classroomId) && isSignedIn();
+      allow list: if isSignedIn() && (resource.data.teacherId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(classroomId)
+        && isValidClassroom(incoming())
+        && incoming().id == classroomId
+        && incoming().teacherId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(classroomId)
+        && isValidClassroom(incoming())
+        && (
+          isAdmin() ||
+          (
+            existing().teacherId == request.auth.uid
+            && incoming().id == existing().id
+            && incoming().teacherId == existing().teacherId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'level', 'teacherName', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+
+      // Enrollments Subcollection (Master Gate)
+      match /enrollments/{studentId} {
+        allow get: if isValidId(classroomId) && isValidId(studentId) && isSignedIn() && (
+          isOwner(studentId) ||
+          existing().teacherId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isSignedIn() && (
+          resource.data.studentId == request.auth.uid ||
+          resource.data.teacherId == request.auth.uid ||
+          isAdmin()
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(classroomId)
+          && isValidId(studentId)
+          && isOwner(studentId)
+          && isValidEnrollment(incoming())
+          && incoming().classroomId == classroomId
+          && incoming().studentId == request.auth.uid
+          && incoming().joinedAt == request.time
+          && incoming().lastActiveAt == request.time
+          && exists(/databases/$(database)/documents/classrooms/$(classroomId))
+          && incoming().teacherId == get(/databases/$(database)/documents/classrooms/$(classroomId)).data.teacherId;
+        allow update: if isVerifiedUser()
+          && isValidId(classroomId)
+          && isValidId(studentId)
+          && isValidEnrollment(incoming())
+          && (
+            isAdmin() ||
+            (
+              isOwner(studentId)
+              && incoming().classroomId == existing().classroomId
+              && incoming().teacherId == existing().teacherId
+              && incoming().studentId == existing().studentId
+              && incoming().joinedAt == existing().joinedAt
+              && incoming().lastActiveAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'studentName', 'targetLevel', 'lessonsCompleted', 'examsCompleted',
+                'avgScore', 'weakestTopic', 'lastActiveAt'
+              ])
+            )
+          );
+        allow delete: if false;
+      }
+    }
+
+    // Lesson Progress Collection
+    match /lessonProgress/{progressId} {
+      allow get: if isValidId(progressId) && isSignedIn() && (
+        existing().studentId == request.auth.uid ||
+        existing().teacherId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.studentId == request.auth.uid ||
+        resource.data.teacherId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(progressId)
+        && isValidLessonProgress(incoming())
+        && incoming().studentId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().classroomId == 'solo' && incoming().teacherId == 'none') ||
+          (
+            incoming().classroomId != 'solo'
+            && exists(/databases/$(database)/documents/classrooms/$(incoming().classroomId))
+            && incoming().teacherId == get(/databases/$(database)/documents/classrooms/$(incoming().classroomId)).data.teacherId
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(progressId)
+        && isValidLessonProgress(incoming())
+        && (
+          isAdmin() ||
+          (
+            existing().studentId == request.auth.uid
+            && existing().status != 'completed'
+            && incoming().studentId == existing().studentId
+            && incoming().classroomId == existing().classroomId
+            && incoming().teacherId == existing().teacherId
+            && incoming().lessonId == existing().lessonId
+            && incoming().topic == existing().topic
+            && incoming().level == existing().level
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentName', 'completedSteps', 'masteryScore', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Exam Attempts Collection
+    match /examAttempts/{attemptId} {
+      allow get: if isValidId(attemptId) && isSignedIn() && (
+        existing().studentId == request.auth.uid ||
+        existing().teacherId == request.auth.uid ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.studentId == request.auth.uid ||
+        resource.data.teacherId == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(attemptId)
+        && isValidExamAttempt(incoming())
+        && incoming().studentId == request.auth.uid
+        && incoming().status == 'submitted'
+        && incoming().teacherNote == ''
+        && incoming().submittedAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().classroomId == 'solo' && incoming().teacherId == 'none') ||
+          (
+            incoming().classroomId != 'solo'
+            && exists(/databases/$(database)/documents/classrooms/$(incoming().classroomId))
+            && incoming().teacherId == get(/databases/$(database)/documents/classrooms/$(incoming().classroomId)).data.teacherId
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(attemptId)
+        && isValidExamAttempt(incoming())
+        && (
+          isAdmin() ||
+          (
+            existing().teacherId == request.auth.uid
+            && existing().status == 'submitted'
+            && incoming().status == 'reviewed'
+            && incoming().studentId == existing().studentId
+            && incoming().classroomId == existing().classroomId
+            && incoming().teacherId == existing().teacherId
+            && incoming().paperId == existing().paperId
+            && incoming().paperTitle == existing().paperTitle
+            && incoming().level == existing().level
+            && incoming().score == existing().score
+            && incoming().marksEarned == existing().marksEarned
+            && incoming().totalMarks == existing().totalMarks
+            && incoming().durationSeconds == existing().durationSeconds
+            && incoming().passed == existing().passed
+            && incoming().topicBreakdown == existing().topicBreakdown
+            && incoming().submittedAt == existing().submittedAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'teacherNote', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+  }
+}

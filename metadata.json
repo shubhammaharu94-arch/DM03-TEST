@@ -1,0 +1,6 @@
+{
+  "name": "NumberCraft",
+  "description": "Interactive Functional Skills Maths practice platform featuring visual simulations, sample exam papers, progress tracking, and real-time student and teacher analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
